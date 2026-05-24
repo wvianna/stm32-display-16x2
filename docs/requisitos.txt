@@ -1,0 +1,106 @@
+Implementar um jogo de "Dino" em um display LCD 16x2 utilizando um microcontrolador (como Arduino, ESP32 ou PIC) é um projeto clássico de lógica e manipulação de memória (CGRAM).
+
+Aqui está o plano de desenvolvimento estruturado para a sua IA ou para sua implementação manual:
+
+1. Mapeamento de Personagens (Custom Chars)
+Como o LCD 16x2 é baseado em blocos de pixels, precisamos definir desenhos customizados para o dinossauro e o cacto, já que eles não existem na tabela ASCII padrão.
+
+Dino: Um padrão de pixels que lembre um animal ou um bloco específico.
+
+Cacto: Um padrão vertical fino.
+
+No código, você usará a função createChar() para gravar esses desenhos na memória do LCD.
+
+2. Lógica de Movimentação e Frames
+O display 16x2 não possui "scroll" suave por padrão; ele funciona por colunas (0 a 15).
+
+O Cacto: Ele nasce na posição (15, 1) (coluna 15, linha inferior) e se desloca para a esquerda (coluna - 1) a cada intervalo de tempo (ex: 300ms).
+
+O Dino: Fixo na coluna 1. Sua linha alterna entre 1 (chão) e 0 (pulando) dependendo da entrada no pino PB0.
+
+3. Algoritmo do Jogo (Loop Principal)
+A. Leitura de Entrada (Pulo)
+O pino PB0 deve ser monitorado constantemente.
+
+Se PB0 == 1: O Dino é desenhado na posição (1, 0).
+
+Se PB0 == 0: O Dino permanece na posição (1, 1).
+
+B. Atualização do Cacto
+A cada ciclo de clock do jogo:
+
+Apague o cacto na posição atual.
+
+Diminua o índice da coluna.
+
+Se a coluna for < 0, o cacto "reset" para a coluna 15 e a pontuação aumenta.
+
+Desenhe o cacto na nova posição.
+
+C. Verificação de Colisão
+Esta é a parte crucial da lógica:
+
+Se (Posição do Cacto == Posição do Dino) Então Game Over.
+
+Especificamente: Se a coluna do cacto for igual a 1 e o Dino estiver na linha 1 (chão) no mesmo instante, houve colisão.
+
+4. Estrutura do Código (Pseudo-código)
+C
+// Definições de Pinos e Variáveis
+int pinoBotao = PB0;
+int colunaCacto = 15;
+int score = 0;
+bool pulando = false;
+
+void setup() {
+  // Inicializa LCD e cria caracteres customizados
+  // Configura PB0 como entrada
+}
+
+void loop() {
+  // 1. Lógica do Pulo
+  if (digitalRead(pinoBotao) == HIGH) {
+    pulando = true;
+  } else {
+    pulando = false;
+  }
+
+  // 2. Renderização do Dino
+  limparPosicoesDino(); 
+  if (pulando) {
+    lcd.setCursor(1, 0); // Linha de cima
+  } else {
+    lcd.setCursor(1, 1); // Linha de baixo
+  }
+  lcd.write(ID_DINO);
+
+  // 3. Movimentação do Cacto
+  lcd.setCursor(colunaCacto, 1);
+  lcd.print(" "); // Apaga rastro
+  colunaCacto--;
+
+  if (colunaCacto < 0) {
+    colunaCacto = 15;
+    score++;
+  }
+
+  lcd.setCursor(colunaCacto, 1);
+  lcd.write(ID_CACTO);
+
+  // 4. Placar
+  lcd.setCursor(0, 0);
+  lcd.print(score);
+
+  // 5. Detecção de Colisão
+  if (colunaCacto == 1 && !pulando) {
+    gameOver();
+  }
+
+  delay(250); // Velocidade do jogo
+}
+5. Dicas de Refinamento
+Debounce: Certifique-se de que o botão no PB0 tenha um resistor de pull-down para evitar acionamentos falsos por ruído.
+
+Velocidade Progressiva: Para tornar o jogo desafiador, diminua o tempo do delay() conforme o score aumenta.
+
+Animação de Fim: Quando colidir, limpe a tela e exiba "FIM - SCORE: X" centralizado.
